@@ -75,7 +75,9 @@ function Install-GameKit {
   else {
     $pick = $env:GAMEKIT_AGENT
     if (-not $pick) { $n = Ask 'Which agent do you want? 1 = Claude Code, 2 = Codex' '1'; $pick = if ($n -eq '2') { 'codex' } else { 'claude' } }
-    if ($pick -eq 'codex') { & powershell -NoProfile -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex" }
+    # Codex's own install.ps1 stops on Windows PowerShell 5.1 (OSArchitecture); npm (Node from step 1) installs the same CLI
+    if ($pick -eq 'codex' -and (Has 'npm')) { & npm.cmd install -g @openai/codex }
+    elseif ($pick -eq 'codex') { & powershell -NoProfile -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex" }
     else { & powershell -NoProfile -ExecutionPolicy ByPass -c "irm https://claude.ai/install.ps1 | iex" }
     Refresh-Path
     $local = Join-Path $home_ '.local\bin'; if (Test-Path $local) { $env:Path = "$local;$env:Path" }
