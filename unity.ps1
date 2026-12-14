@@ -5,7 +5,7 @@ $env:GAMEKIT_KIT = 'unity'
 # Every step prints one line and is skipped when it is already done, so running it again is safe.
 # Settings (environment variables, all optional):
 #   GAMEKIT_KIT=h5|unity     which kit to set up (default h5)
-#   GAMEKIT_REPO=owner/name  the kit repository (default KrushnaChaudhary/game-pipelines), or a local folder
+#   GAMEKIT_REPO=owner/name  the kit repository (default Code-V09/game-pipelines), or a local folder
 #   GAMEKIT_BRANCH=name      the kit branch (default stable, else main)
 #   GAMEKIT_NAME=name        the first game's name (skips the question)
 #   GAMEKIT_AGENT=claude|codex  which agent to install when neither is there (skips the question)
@@ -17,7 +17,7 @@ function Install-GameKit {
   $ErrorActionPreference = 'Continue'
   $kitKind = if ($env:GAMEKIT_KIT) { $env:GAMEKIT_KIT.ToLower() } else { 'h5' }
   if ($kitKind -ne 'h5' -and $kitKind -ne 'unity') { Write-Host "GAMEKIT_KIT must be h5 or unity (got $kitKind)."; return }
-  $repo = if ($env:GAMEKIT_REPO) { $env:GAMEKIT_REPO } else { 'KrushnaChaudhary/game-pipelines' }
+  $repo = if ($env:GAMEKIT_REPO) { $env:GAMEKIT_REPO } else { 'Code-V09/game-pipelines' }
   $yes = $env:GAMEKIT_YES -eq '1'
   $skipDeps = $env:GAMEKIT_SKIP_DEPS -eq '1'
   $dry = $env:GAMEKIT_DRY_AGENT -eq '1'

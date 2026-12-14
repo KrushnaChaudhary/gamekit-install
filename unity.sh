@@ -6,7 +6,7 @@ export GAMEKIT_KIT=unity
 # Every step prints one line and is skipped when it is already done, so running it again is safe.
 # Settings (environment variables, all optional):
 #   GAMEKIT_KIT=h5|unity     which kit to set up (default h5)
-#   GAMEKIT_REPO=owner/name  the kit repository (default KrushnaChaudhary/game-pipelines), or a local folder
+#   GAMEKIT_REPO=owner/name  the kit repository (default Code-V09/game-pipelines), or a local folder
 #   GAMEKIT_BRANCH=name      the kit branch (default stable, else main)
 #   GAMEKIT_NAME=name        the first game's name (skips the question)
 #   GAMEKIT_AGENT=claude|codex  which agent to install when neither is there (skips the question)
@@ -15,7 +15,7 @@ export GAMEKIT_KIT=unity
 #   GAMEKIT_DRY_AGENT=1      print the plugin, skill-link, PATH and launch commands instead of running them (tests)
 
 main() {
-  local kit_kind="${GAMEKIT_KIT:-h5}" repo="${GAMEKIT_REPO:-KrushnaChaudhary/game-pipelines}"
+  local kit_kind="${GAMEKIT_KIT:-h5}" repo="${GAMEKIT_REPO:-Code-V09/game-pipelines}"
   local kit_dir="$HOME/.gamekit/kit" games_dir="$HOME/GameKitGames"
   local unity_version=6000.3.15f1 unity_revision=c1aa84e375f6
   case "$kit_kind" in h5|unity) ;; *) echo "GAMEKIT_KIT must be h5 or unity (got $kit_kind)."; return 1 ;; esac
