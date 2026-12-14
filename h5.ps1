@@ -8,8 +8,11 @@ $env:GAMEKIT_KIT = 'h5'
 #   GAMEKIT_REPO=owner/name  the kit repository (default Code-V09/game-pipelines), or a local folder
 #   GAMEKIT_BRANCH=name      the kit branch (default stable, else main)
 #   GAMEKIT_NAME=name        the first game's name (skips the question)
-#   GAMEKIT_AGENT=claude|codex  which agent to install when neither is there (skips the question)
+#   GAMEKIT_AGENT=claude|codex|antigravity  the agent to set up for when neither Claude Code nor Codex is there (skips the question;
+#                            antigravity installs no other agent)
 #   GAMEKIT_YES=1            answer yes to every question
+#   GAMEKIT_BY_AGENT=1       run by an AI agent (also when no keyboard is attached): no questions, the GitHub code is copied to the
+#                            clipboard, and no agent is opened at the end (the person opens the game folder in their app)
 #   GAMEKIT_SKIP_DEPS=1      do not install Git, GitHub CLI, Node, Python, Unity Hub or an agent (tests)
 #   GAMEKIT_DRY_AGENT=1      print the plugin, skill-link, PATH and launch commands instead of running them (tests)
 
@@ -19,6 +22,8 @@ function Install-GameKit {
   if ($kitKind -ne 'h5' -and $kitKind -ne 'unity') { Write-Host "GAMEKIT_KIT must be h5 or unity (got $kitKind)."; return }
   $repo = if ($env:GAMEKIT_REPO) { $env:GAMEKIT_REPO } else { 'Code-V09/game-pipelines' }
   $yes = $env:GAMEKIT_YES -eq '1'
+  $byAgent = $env:GAMEKIT_BY_AGENT -eq '1' -or [Console]::IsInputRedirected   # an agent's shell has no keyboard
+  if ($byAgent) { $yes = $true }
   $skipDeps = $env:GAMEKIT_SKIP_DEPS -eq '1'
   $dry = $env:GAMEKIT_DRY_AGENT -eq '1'
   $home_ = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
@@ -73,6 +78,7 @@ function Install-GameKit {
   $agents = @(@('claude', 'codex') | Where-Object { Has $_ })
   if ($agents.Count) { Say ("found: " + ($agents -join ', ')) }
   elseif ($skipDeps) { Say 'none found; skipped (GAMEKIT_SKIP_DEPS=1)' }
+  elseif ($env:GAMEKIT_AGENT -eq 'antigravity') { Say 'Antigravity: the kit goes into it at step 5' }
   else {
     $pick = $env:GAMEKIT_AGENT
     if (-not $pick) { $n = Ask 'Which agent do you want? 1 = Claude Code, 2 = Codex' '1'; $pick = if ($n -eq '2') { 'codex' } else { 'claude' } }
@@ -94,6 +100,10 @@ function Install-GameKit {
   else {
     & gh auth status *> $null
     if ($LASTEXITCODE -eq 0) { Say 'already logged in' }
+    elseif ($byAgent) {
+      Say 'a GitHub page opens in the browser. The code is already copied: press Ctrl+V there, then Continue and Authorize.'
+      '' | & gh auth login --web --clipboard --git-protocol https   # the empty line is the Enter gh waits for
+    }
     else { Say 'a browser opens: log in to GitHub there.'; & gh auth login --web --git-protocol https }
     & gh auth setup-git *> $null
   }
@@ -170,6 +180,7 @@ function Install-GameKit {
   Write-Host "  $agent"
   Write-Host "Then type: $prompt"
   Write-Host "Later: open a new terminal and use gamekit (gamekit help). The kit updates itself."
+  if ($byAgent) { Write-Host "Run by an agent: open the folder $gameDir in Claude, Codex or Antigravity and say your game idea. Next time just ask: make a new game called ..."; return }
   $go = Ask "Open $agent in your game now? (y/n)" 'y'
   if ($go -match '^[yY]') {
     if ($dry) { Say "would run: cd `"$gameDir`"; $agent" }

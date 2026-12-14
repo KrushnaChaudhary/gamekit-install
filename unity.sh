@@ -9,7 +9,10 @@ export GAMEKIT_KIT=unity
 #   GAMEKIT_REPO=owner/name  the kit repository (default Code-V09/game-pipelines), or a local folder
 #   GAMEKIT_BRANCH=name      the kit branch (default stable, else main)
 #   GAMEKIT_NAME=name        the first game's name (skips the question)
-#   GAMEKIT_AGENT=claude|codex  which agent to install when neither is there (skips the question)
+#   GAMEKIT_AGENT=claude|codex|antigravity  the agent to set up for when neither Claude Code nor Codex is there (skips the question;
+#                            antigravity installs no other agent)
+#   GAMEKIT_BY_AGENT=1       run by an AI agent (also when there is no terminal): no questions, the GitHub code is copied to the
+#                            clipboard, and no agent is opened at the end
 #   GAMEKIT_YES=1            answer yes to every question
 #   GAMEKIT_SKIP_DEPS=1      do not install Git, GitHub CLI, Node, Python, Unity Hub or an agent (tests)
 #   GAMEKIT_DRY_AGENT=1      print the plugin, skill-link, PATH and launch commands instead of running them (tests)
@@ -28,6 +31,7 @@ main() {
     local a; printf '  %s [%s] ' "$1" "$2" >/dev/tty; read -r a </dev/tty || a=""
     echo "${a:-$2}"
   }
+  local by_agent=0; { [ "${GAMEKIT_BY_AGENT:-}" = 1 ] || ! { : </dev/tty; } 2>/dev/null; } && by_agent=1   # an agent's shell has no terminal
   node_ok() { has node && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 20 ]; }
   pkg() {   # pkg <brew formula> <label>
     if has brew; then say "installing $2 ..."; brew install "$1" >/dev/null || say "could not install $2 with Homebrew"
@@ -67,6 +71,7 @@ main() {
   for a in claude codex; do has "$a" && agents+=("$a"); done
   if [ ${#agents[@]} -gt 0 ]; then say "found: ${agents[*]}"
   elif [ "${GAMEKIT_SKIP_DEPS:-}" = 1 ]; then say "none found; skipped (GAMEKIT_SKIP_DEPS=1)"
+  elif [ "${GAMEKIT_AGENT:-}" = antigravity ]; then say "Antigravity: the kit goes into it at step 5"
   else
     local pick="${GAMEKIT_AGENT:-}"
     if [ -z "$pick" ]; then [ "$(ask 'Which agent do you want? 1 = Claude Code, 2 = Codex' 1)" = 2 ] && pick=codex || pick=claude; fi
@@ -83,6 +88,7 @@ main() {
   elif ! has gh; then say "the GitHub CLI is missing: install it and run this line again."; return 1
   else
     if gh auth status >/dev/null 2>&1; then say "already logged in"
+    elif [ $by_agent = 1 ]; then say "a GitHub page opens in the browser. The code is already copied: paste it there, then Continue and Authorize."; echo | gh auth login --web --clipboard --git-protocol https
     else say "a browser opens: log in to GitHub there."; gh auth login --web --git-protocol https </dev/tty; fi
     gh auth setup-git >/dev/null 2>&1
   fi
@@ -145,6 +151,7 @@ main() {
   echo "  $agent"
   echo "Then type: $prompt"
   echo "Later: open a new terminal and use gamekit (gamekit help). The kit updates itself."
+  if [ $by_agent = 1 ]; then echo "Run by an agent: open the folder $game_dir in Claude, Codex or Antigravity and say your game idea. Next time just ask: make a new game called ..."; return 0; fi
   case "$(ask "Open $agent in your game now? (y/n)" y)" in
     y*|Y*)
       if [ "${GAMEKIT_DRY_AGENT:-}" = 1 ]; then say "would run: cd \"$game_dir\" && $agent"
